@@ -33,6 +33,10 @@ if 'permission.health.READ_STEPS' not in s:
         </activity-alias>'''
     s = replace(s, r'</activity>', lambda m: rationale + alias, 'actividad')
 s = s.replace('android:label="level_up"', 'android:label="Level Up"')
+if 'android.permission.INTERNET' not in s:
+    s = replace(s, r'<application',
+                lambda m: '<uses-permission android:name="android.permission.INTERNET"/>\n    '
+                '<application android:allowBackup="false"', 'internet')
 manifest.write_text(s, encoding='utf-8')
 
 activity = main / 'kotlin/com/levelup/level_up/MainActivity.kt'

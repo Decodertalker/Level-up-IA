@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../questions.dart';
 import '../theme.dart';
+import 'coach_card.dart';
 import 'health_card.dart';
 
 class Home extends StatelessWidget {
@@ -35,7 +36,9 @@ class Home extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         body: SafeArea(
-          child: ListView(padding: const EdgeInsets.all(20), children: [
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const Text('LEVEL UP', style: titleStyle),
             const SizedBox(height: 20),
             const HoloCore(level: 1),
@@ -44,30 +47,8 @@ class Home extends StatelessWidget {
                 child: Text('Rango E',
                     style: TextStyle(color: blue, fontWeight: FontWeight.w700))),
             const SizedBox(height: 16),
-            NeonPanel(
-              accent: violet,
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('COACH',
-                        style: TextStyle(color: violet, letterSpacing: 3, fontSize: 11)),
-                    const SizedBox(height: 6),
-                    Text('¡Perfil listo, ${profile['nombre']}! Pronto empiezan tus misiones.',
-                        style: const TextStyle(fontWeight: FontWeight.w600)),
-                  ]),
-            ),
+            CoachCard(profile: profile),
             const HealthCard(),
-            const NeonPanel(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('PRÓXIMAS ETAPAS', style: TextStyle(color: violet, letterSpacing: 2)),
-                    SizedBox(height: 8),
-                    Text('• Entrenador con IA, rutinas y alimentación\n'
-                        '• Música y zonas (gym, casa, trabajo)\n'
-                        '• Galaxy Watch 7'),
-                  ]),
-            ),
             NeonPanel(
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,7 +73,8 @@ class Home extends StatelessWidget {
             TextButton(
                 onPressed: () => _confirmDelete(context),
                 child: const Text('Borrar mis datos')),
-          ]),
+            ]),
+          ),
         ),
       );
 }

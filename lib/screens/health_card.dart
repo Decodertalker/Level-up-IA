@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:health/health.dart';
+import '../ai.dart';
 import '../theme.dart';
 
 /// Datos de Samsung Health leídos por medio de Health Connect.
@@ -87,6 +88,15 @@ class _HealthCardState extends State<HealthCard> with WidgetsBindingObserver {
       problem = 'Health Connect no respondió: $e';
     }
     busy = false;
+    const names = {
+      HealthDataType.STEPS: 'Pasos de hoy',
+      HealthDataType.SLEEP_SESSION: 'Último sueño',
+      HealthDataType.HEART_RATE: 'Último pulso',
+      HealthDataType.WEIGHT: 'Peso',
+      HealthDataType.BODY_FAT_PERCENTAGE: 'Grasa corporal',
+    };
+    HealthSnapshot.update(
+        {for (final e in found.entries) names[e.key]!: e.value});
     if (!mounted) return;
     setState(() {
       connected = granted;

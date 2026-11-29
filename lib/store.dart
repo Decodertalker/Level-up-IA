@@ -18,6 +18,16 @@ class Store {
   static Future<void> save(Map<String, dynamic> data) async =>
       (await SharedPreferences.getInstance()).setString(_key, jsonEncode(data));
 
+  static Future<String?> text(String key) async =>
+      (await SharedPreferences.getInstance()).getString(key);
+
+  /// Guarda un texto; con null lo borra.
+  static Future<void> setText(String key, String? value) async {
+    final p = await SharedPreferences.getInstance();
+    value == null ? await p.remove(key) : await p.setString(key, value);
+  }
+
+  /// Borra perfil, clave, plan y chat.
   static Future<void> clear() async =>
-      (await SharedPreferences.getInstance()).remove(_key);
+      (await SharedPreferences.getInstance()).clear();
 }
