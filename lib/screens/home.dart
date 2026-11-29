@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../questions.dart';
 import '../theme.dart';
+import 'health_card.dart';
 
 class Home extends StatelessWidget {
   const Home(
@@ -55,14 +56,14 @@ class Home extends StatelessWidget {
                         style: const TextStyle(fontWeight: FontWeight.w600)),
                   ]),
             ),
+            const HealthCard(),
             const NeonPanel(
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('PRÓXIMAS ETAPAS', style: TextStyle(color: violet, letterSpacing: 2)),
                     SizedBox(height: 8),
-                    Text('• Conexión con Samsung Health\n'
-                        '• Entrenador con IA, rutinas y alimentación\n'
+                    Text('• Entrenador con IA, rutinas y alimentación\n'
                         '• Música y zonas (gym, casa, trabajo)\n'
                         '• Galaxy Watch 7'),
                   ]),
