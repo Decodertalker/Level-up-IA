@@ -37,15 +37,28 @@ if 'android.permission.INTERNET' not in s:
     s = replace(s, r'<application',
                 lambda m: '<uses-permission android:name="android.permission.INTERNET"/>\n    '
                 '<application android:allowBackup="false"', 'internet')
+if 'AvisoReceiver' not in s:
+    s = replace(s, r'<application',
+                lambda m: '<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    '
+                '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    '
+                '<application', 'permisos de avisos')
+    receivers = '''    <receiver android:name=".AvisoReceiver" android:exported="false"/>
+        <receiver android:name=".InicioReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
+    </application>'''
+    s = replace(s, r'</application>', lambda m: receivers, 'receptores')
 manifest.write_text(s, encoding='utf-8')
 
 activity = main / 'kotlin/com/levelup/level_up/MainActivity.kt'
 if not activity.exists():
     raise SystemExit('No se encontró MainActivity.kt')
-activity.write_text(
-    'package com.levelup.level_up\n\n'
-    'import io.flutter.embedding.android.FlutterFragmentActivity\n\n'
-    'class MainActivity : FlutterFragmentActivity()\n', encoding='utf-8')
+sources = pathlib.Path(__file__).parent / 'kotlin'
+for source in sources.glob('*.kt'):
+    (activity.parent / source.name).write_text(source.read_text(encoding='utf-8'), encoding='utf-8')
 
 gradle = pathlib.Path('android/app/build.gradle.kts')
 g = gradle.read_text(encoding='utf-8')

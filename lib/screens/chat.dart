@@ -1,12 +1,13 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../ai.dart';
+import '../state.dart';
 import '../store.dart';
 import '../theme.dart';
 
 class Chat extends StatefulWidget {
-  const Chat({super.key, required this.profile});
-  final Map<String, dynamic> profile;
+  const Chat({super.key, required this.state});
+  final AppState state;
 
   @override
   State<Chat> createState() => _ChatState();
@@ -63,7 +64,8 @@ class _ChatState extends State<Chat> {
     });
     field.clear();
     try {
-      final answer = await Ai.ask(widget.profile, next);
+      final answer = await Ai.ask(widget.state.profile, next,
+          extra: widget.state.summary());
       final all = [
         ...next,
         {'role': 'model', 'text': answer}

@@ -7,9 +7,11 @@ import 'store.dart';
 /// Datos de salud leídos en esta sesión (nombre -> valor).
 class HealthSnapshot {
   static Map<String, String> values = {};
+  static Map<String, num> numbers = {};
   static final loaded = Completer<void>();
-  static void update(Map<String, String> data) {
+  static void update(Map<String, String> data, Map<String, num> raw) {
     values = data;
+    numbers = raw;
     if (!loaded.isCompleted) loaded.complete();
   }
 }
@@ -62,16 +64,18 @@ class Ai {
   }
 
   /// [turns] alterna usuario y modelo, y termina con el usuario.
-  static Future<String> ask(Map<String, dynamic> profile,
-      List<Map<String, String>> turns) async {
+  static Future<String> ask(
+      Map<String, dynamic> profile, List<Map<String, String>> turns,
+      {String extra = '', bool json = false}) async {
     final key = await Store.text('ia_clave');
     if (key == null) throw AiError('Primero activa la IA con tu clave.');
     final body = jsonEncode({
       'systemInstruction': {
         'parts': [
-          {'text': _context(profile)}
+          {'text': '${_context(profile)}\n$extra'}
         ]
       },
+      if (json) 'generationConfig': {'responseMimeType': 'application/json'},
       'contents': [
         for (final t in turns)
           {

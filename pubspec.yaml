@@ -1,7 +1,7 @@
 name: level_up
 description: Level Up, entrenador personal.
 publish_to: none
-version: 0.3.0+1
+version: 0.4.0+1
 
 environment:
   sdk: ^3.6.0
