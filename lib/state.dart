@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'ai.dart';
+import 'native.dart';
 import 'reminders.dart';
 import 'store.dart';
 
@@ -112,6 +113,65 @@ class AppState extends ChangeNotifier {
     ready = true;
     notifyListeners();
     if (settings != null) await Reminders.schedule(trainDays, '${settings!['gym']}');
+    await _markAnswered();
+    await applyAnswers();
+  }
+
+  /// Avisa a Android qué preguntas ya no hace falta enviar hoy.
+  Future<void> _markAnswered() => Native.answered('${day['date']}', [
+        if (day['mood'] != null) 1,
+        if (eaten['Desayuno'] != null) 2,
+        if (eaten['Almuerzo'] != null) 3,
+        if (eaten['Cena'] != null) 4,
+        if (day['gym'] != null) 5,
+        if (day['result'] != null || day['gym'] == 'No puedo') 6,
+      ]);
+
+  /// Guarda lo que respondiste desde las notificaciones.
+  Future<void> applyAnswers() async {
+    final list = await Native.takeAnswers();
+    var newMood = false;
+    for (final a in list) {
+      final id = a['id'];
+      final action = '${a['accion']}';
+      final text = '${a['texto'] ?? ''}'.trim();
+      Map<String, dynamic>? target;
+      if (a['fecha'] == day['date']) {
+        target = day;
+      } else {
+        for (final h in history) {
+          if (h is Map<String, dynamic> && h['date'] == a['fecha']) target = h;
+        }
+      }
+      if (target == null) continue;
+      final today = identical(target, day);
+      if (id == 1) {
+        // Si escribiste en vez de elegir, la IA decide según tu texto.
+        target['mood'] = moods.contains(action)
+            ? action
+            : (text.isEmpty ? 'Bien' : 'Ver detalle');
+        if (text.isNotEmpty) target['detail'] = text;
+        if (today) newMood = true;
+      } else if (id == 2 || id == 3 || id == 4) {
+        final map = Map<String, dynamic>.from(target['meals'] as Map? ?? {});
+        final meal = meals[(id as int) - 2];
+        final value = text.isNotEmpty ? text : 'Omitida';
+        if (map[meal] == null && value != 'Omitida') xp += 10;
+        map[meal] = value;
+        target['meals'] = map;
+      } else if (id == 5) {
+        target['gym'] = action;
+      } else if (id == 6) {
+        target['result'] = text.isEmpty ? action : text;
+      }
+    }
+    if (list.isNotEmpty) {
+      await Store.setText('historial', jsonEncode(history));
+      await _save();
+    }
+    if (newMood || (day['mood'] != null && plan == null && error == null)) {
+      await generatePlan();
+    }
   }
 
   /// Archiva el día anterior y empieza uno nuevo.
@@ -135,6 +195,7 @@ class AppState extends ChangeNotifier {
     await Store.setText('dia', jsonEncode(day));
     await Store.setText('xp', '$xp');
     notifyListeners();
+    await _markAnswered();
   }
 
   Future<void> saveSchedule(List<int> days, String gym) async {

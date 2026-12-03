@@ -109,9 +109,9 @@ class _ChatState extends State<Chat> {
                             bottom: 10, left: mine ? 40 : 0, right: mine ? 0 : 24),
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: mine ? const Color(0xFF3B2A7A) : panel,
+                          color: mine ? red2 : panel,
                           borderRadius: BorderRadius.circular(22),
-                          border: Border.all(color: mine ? violet : line),
+                          border: Border.all(color: mine ? red : line),
                         ),
                         child: SelectableText(t['text'] ?? ''),
                       ),

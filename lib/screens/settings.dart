@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../native.dart';
 import '../questions.dart';
 import '../state.dart';
 import '../theme.dart';
@@ -114,6 +115,13 @@ class _SettingsState extends State<Settings> {
                 ],
               ),
             ),
+            OutlinedButton(
+                onPressed: () async {
+                  await Native.testNotice();
+                  _say('Revisa tus notificaciones');
+                },
+                child: const Text('Probar notificación')),
+            const SizedBox(height: 8),
             OutlinedButton(
               onPressed: () async {
                 final ok = await Navigator.push<bool>(

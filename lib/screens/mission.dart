@@ -81,7 +81,7 @@ class _MissionState extends State<Mission> {
                 else if (restEnd != null)
                   NeonPanel(
                     title: 'DESCANSO',
-                    accent: violet,
+                    accent: red,
                     child: Column(children: [
                       Text('$restLeft',
                           style: const TextStyle(

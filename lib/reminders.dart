@@ -19,7 +19,7 @@ class Reminders {
           'texto': text,
         };
     final list = [
-      item(1, 6 * 60 + 30, all, '¿Cómo amaneciste? Prepara tu misión del día.'),
+      item(1, 6 * 60 + 30, all, '¿Cómo amaneciste?'),
       item(2, 8 * 60, all, '¿Qué desayunaste?'),
       item(3, 12 * 60 + 45, all, '¿Qué almorzaste?'),
       item(4, 19 * 60 + 45, all, '¿Qué cenaste?'),

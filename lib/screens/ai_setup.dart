@@ -61,7 +61,7 @@ class _AiSetupState extends State<AiSetup> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('1. En el navegador abre:'),
                 SelectableText('aistudio.google.com/apikey',
-                    style: TextStyle(color: blue, fontWeight: FontWeight.w700)),
+                    style: TextStyle(color: red, fontWeight: FontWeight.w700)),
                 SizedBox(height: 8),
                 Text('2. Crea una clave de API y cópiala.\n3. Pégala aquí.'),
               ]),

@@ -170,9 +170,39 @@ class _CheckInState extends State<CheckIn> {
     }
     return NeonPanel(
       title: 'NOTIFICACIÓN',
-      accent: violet,
+      accent: red,
       child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch, children: body),
     );
   }
+}
+
+/// Para responder dentro de la app si descartaste la notificación.
+class Consult extends StatelessWidget {
+  const Consult({super.key, required this.state});
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) => HoloBackground(
+        child: Scaffold(
+          appBar: AppBar(backgroundColor: Colors.transparent),
+          body: ListenableBuilder(
+            listenable: state,
+            builder: (context, _) {
+              final p = state.pending;
+              return ListView(padding: const EdgeInsets.all(18), children: [
+                if (p == null)
+                  const NeonPanel(
+                      title: 'REGISTRADO',
+                      child: Text('Estás al día.', textAlign: TextAlign.center))
+                else
+                  CheckIn(
+                      key: ValueKey('${p.ask}${p.meal}'),
+                      state: state,
+                      pending: p),
+              ]);
+            },
+          ),
+        ),
+      );
 }

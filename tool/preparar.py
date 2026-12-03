@@ -43,6 +43,7 @@ if 'AvisoReceiver' not in s:
                 '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    '
                 '<application', 'permisos de avisos')
     receivers = '''    <receiver android:name=".AvisoReceiver" android:exported="false"/>
+        <receiver android:name=".RespuestaReceiver" android:exported="false"/>
         <receiver android:name=".InicioReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>

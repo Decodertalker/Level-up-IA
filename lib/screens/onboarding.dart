@@ -114,7 +114,7 @@ class _OnboardingState extends State<Onboarding> {
           label: Text(o),
           shape: const StadiumBorder(),
           selected: selected.contains(o),
-          selectedColor: violet.withValues(alpha: 0.55),
+          selectedColor: red.withValues(alpha: 0.55),
           onSelected: (on) => setState(() {
             error = null;
             if (!multi) {

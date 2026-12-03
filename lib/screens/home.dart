@@ -4,6 +4,7 @@ import '../ai.dart';
 import '../state.dart';
 import '../theme.dart';
 import 'ai_setup.dart';
+import 'camera.dart';
 import 'chat.dart';
 import 'checkin.dart';
 import 'health_card.dart';
@@ -52,7 +53,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s == AppLifecycleState.resumed) _tick();
+    if (s == AppLifecycleState.resumed) {
+      _tick().then((_) {
+        if (state.ready) state.applyAnswers();
+      });
+    }
   }
 
   void _open(Widget page) =>
@@ -80,7 +85,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   Widget _mission() {
     final plan = state.plan;
     return NeonPanel(
-      title: 'MISIÓN DEL DÍA',
+      title: 'MISIÓN DIARIA',
+      kanji: '任務',
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (state.busy) ...[
           const Text('Generando tu misión…', textAlign: TextAlign.center),
@@ -89,7 +95,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         ] else if (plan == null) ...[
           Text(
               state.day['mood'] == null
-                  ? 'Cuéntame cómo estás para crear tu misión.'
+                  ? 'Responde cómo estás para recibir tu misión.'
                   : 'Aún no hay misión.',
               textAlign: TextAlign.center),
           if (state.day['mood'] != null) ...[
@@ -99,21 +105,45 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 child: const Text('Crear misión')),
           ],
         ] else ...[
-          Text('${plan['titulo'] ?? 'Plan de hoy'}',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 6),
+          Text('[${plan['titulo'] ?? 'Plan de hoy'} ha llegado]',
+              textAlign: TextAlign.center),
+          const SizedBox(height: 8),
           Text('${plan['mensaje'] ?? ''}',
               textAlign: TextAlign.center,
               style: const TextStyle(color: muted)),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           if (state.exercises.isEmpty)
             const Text('Hoy toca recuperar.', textAlign: TextAlign.center)
-          else
+          else ...[
+            const Text('META',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: 18,
+                    letterSpacing: 4,
+                    decoration: TextDecoration.underline,
+                    decorationColor: red,
+                    shadows: [Shadow(color: red, blurRadius: 14)])),
+            const SizedBox(height: 10),
+            for (var i = 0; i < state.exercises.length; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(children: [
+                  Expanded(child: Text('${state.exercises[i]['nombre']}')),
+                  Text(
+                      '[${state.doneSets(i)}/${state.setsOf(state.exercises[i])}]'),
+                  const SizedBox(width: 8),
+                  Icon(
+                      state.doneSets(i) >= state.setsOf(state.exercises[i])
+                          ? Icons.check_box
+                          : Icons.check_box_outline_blank,
+                      size: 18),
+                ]),
+              ),
+            const SizedBox(height: 14),
             FilledButton(
                 onPressed: () => _open(Mission(state: state)),
-                child: Text(
-                    'Abrir rutina  [${state.completedSets}/${state.totalSets}]')),
+                child: const Text('Iniciar misión')),
+          ],
         ],
         if (state.error != null)
           Padding(
@@ -169,11 +199,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      Center(
+                          child: Image.asset('assets/calavera.png',
+                              height: 190, fit: BoxFit.contain)),
                       Row(children: [
                         const Expanded(child: Text('LEVEL UP', style: titleStyle)),
                         IconButton(
                           tooltip: 'Ajustes',
-                          icon: const Icon(Icons.tune, color: blue),
+                          icon: const Icon(Icons.tune, color: red),
                           onPressed: () => _open(Settings(
                               state: state,
                               onEdit: widget.onEdit,
@@ -182,13 +215,15 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                       ]),
                       Text(
                           'NIVEL ${state.level}  ·  RANGO ${state.rank}  ·  ${state.xp % 100}/100 XP',
-                          style: const TextStyle(color: blue, fontSize: 12)),
+                          style: const TextStyle(color: red, fontSize: 12)),
                       const SizedBox(height: 6),
                       LinearProgressIndicator(
                           value: (state.xp % 100) / 100, minHeight: 6),
                       const SizedBox(height: 16),
                       HealthCard(
                           key: const ValueKey('salud'),
+                          gymTime: state.gymTime,
+                          trainingDay: state.isTrainingDay,
                           onData: () {
                             if (mounted) setState(() {});
                           }),
@@ -197,7 +232,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                           key: const ValueKey('consejo'),
                           padding: const EdgeInsets.only(bottom: 16),
                           child: Text('▶ $tip',
-                              style: const TextStyle(color: violet)),
+                              style: const TextStyle(color: red)),
                         ),
                       if (!state.aiActive)
                         FilledButton(
@@ -212,13 +247,31 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                           },
                           child: const Text('Activar IA'),
                         ),
-                      if (pending != null)
+                      // Las consultas llegan como notificación; aquí solo
+                      // queda un acceso por si la descartaste.
+                      if (pending?.ask == Ask.schedule)
                         CheckIn(
-                            key: ValueKey('${pending.ask}${pending.meal}'),
+                            key: const ValueKey('horario'),
                             state: state,
-                            pending: pending),
+                            pending: pending!)
+                      else if (pending != null)
+                        Padding(
+                          key: const ValueKey('pendiente'),
+                          padding: const EdgeInsets.only(bottom: 14),
+                          child: OutlinedButton.icon(
+                              onPressed: () => _open(Consult(state: state)),
+                              icon: const Icon(Icons.notifications_active),
+                              label: const Text('Consulta pendiente')),
+                        ),
                       if (state.aiActive) ...[
                         _mission(),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 14),
+                          child: FilledButton.icon(
+                              onPressed: () => _open(CameraCoach(state: state)),
+                              icon: const Icon(Icons.photo_camera),
+                              label: const Text('Evaluar con la cámara')),
+                        ),
                         _more(),
                         FilledButton(
                             onPressed: () => _open(Chat(state: state)),
@@ -227,7 +280,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                         OutlinedButton(
                             onPressed: state.busy
                                 ? null
-                                : state.askMoodAgain,
+                                : () async {
+                                    await state.askMoodAgain();
+                                    if (mounted) _open(Consult(state: state));
+                                  },
                             child: const Text('Cambió algo en mi estado')),
                       ],
                     ]),
