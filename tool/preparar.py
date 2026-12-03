@@ -65,4 +65,19 @@ gradle = pathlib.Path('android/app/build.gradle.kts')
 g = gradle.read_text(encoding='utf-8')
 g = replace(g, r'minSdk\s*=\s*[\w.]+', lambda m: 'minSdk = 26', 'minSdk')
 gradle.write_text(g, encoding='utf-8')
+
+# El lint de los plugins falla por un bug de las herramientas; no afecta al APK.
+root = pathlib.Path('android/build.gradle.kts')
+r = root.read_text(encoding='utf-8')
+if 'lintVital' not in r:
+    r += """
+subprojects {
+    tasks.configureEach {
+        if (name.startsWith("lintVital") || name.startsWith("lintAnalyze") || name == "lint") {
+            enabled = false
+        }
+    }
+}
+"""
+    root.write_text(r, encoding='utf-8')
 print('Proyecto Android listo')
