@@ -52,4 +52,13 @@ subprojects {
 }
 '''
     raiz.write_text(r, encoding='utf-8')
+
+# Icono de la app.
+import shutil
+res = pathlib.Path('android/app/src/main/res')
+for carpeta in (pathlib.Path('icono')).glob('mipmap-*'):
+    destino = res / carpeta.name
+    destino.mkdir(parents=True, exist_ok=True)
+    shutil.copy(carpeta / 'ic_launcher.png', destino / 'ic_launcher.png')
+shutil.rmtree(res / 'mipmap-anydpi-v26', ignore_errors=True)
 print('Reloj listo')
