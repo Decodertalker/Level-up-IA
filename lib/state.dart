@@ -36,6 +36,7 @@ class AppState extends ChangeNotifier {
   List<dynamic> history = [];
   int xp = 0;
   String notes = '';
+  String musicSummary = '';
   bool aiActive = false;
   bool ready = false;
   bool busy = false;
@@ -108,6 +109,7 @@ class AppState extends ChangeNotifier {
     history = h is List ? h : [];
     xp = int.tryParse(await Store.text('xp') ?? '') ?? 0;
     notes = await Store.text('notas') ?? '';
+    musicSummary = await Native.musicSummary();
     aiActive = await Store.text('ia_clave') != null;
     await newDayIfNeeded();
     ready = true;
@@ -129,6 +131,8 @@ class AppState extends ChangeNotifier {
 
   /// Guarda lo que respondiste desde las notificaciones.
   Future<void> applyAnswers() async {
+    musicSummary = await Native.musicSummary();
+    await applyWatch();
     final list = await Native.takeAnswers();
     var newMood = false;
     for (final a in list) {
@@ -172,6 +176,7 @@ class AppState extends ChangeNotifier {
     if (newMood || (day['mood'] != null && plan == null && error == null)) {
       await generatePlan();
     }
+    await syncWatch();
   }
 
   /// Archiva el día anterior y empieza uno nuevo.
@@ -196,6 +201,80 @@ class AppState extends ChangeNotifier {
     await Store.setText('xp', '$xp');
     notifyListeners();
     await _markAnswered();
+    await syncWatch();
+  }
+
+  Future<void> refreshMusic() async => musicSummary = await Native.musicSummary();
+
+  /// Lo que pregunta el Coach, en forma sencilla para el reloj.
+  Map<String, dynamic>? _watchAsk() {
+    final p = pending;
+    if (p == null) return null;
+    switch (p.ask) {
+      case Ask.mood:
+        return {'id': 1, 'q': '¿Cómo te sientes hoy?', 'op': moods};
+      case Ask.meal:
+        final m = p.meal!;
+        return {
+          'id': 2 + meals.indexOf(m),
+          'q': '¿Qué comiste en el ${m.toLowerCase()}?',
+          'op': ['Omitida'],
+          'voz': true
+        };
+      case Ask.gym:
+        return {'id': 5, 'q': '¿Vas al gym hoy?', 'op': ['Voy', 'No puedo']};
+      case Ask.result:
+        return {
+          'id': 6,
+          'q': '¿Cómo te fue en el gym?',
+          'op': ['Completé todo', 'Hice una parte', 'No pude'],
+          'voz': true
+        };
+      case Ask.schedule:
+        return null;
+    }
+  }
+
+  /// Manda el estado del día al reloj.
+  bool _syncing = false;
+
+  Future<void> syncWatch() async {
+    if (settings == null || _syncing) return;
+    _syncing = true;
+    try {
+      await applyWatch();
+      await Native.wear(jsonEncode({
+        'fecha': day['date'],
+        'titulo': plan?['titulo'],
+        'descanso': plan?['descanso'] == true || !isTrainingDay,
+        'ej': [
+          for (var i = 0; i < exercises.length; i++)
+            {
+              'n': '${exercises[i]['nombre']}',
+              's': setsOf(exercises[i]),
+              'r': '${exercises[i]['reps']}',
+              'd': int.tryParse('${exercises[i]['descanso']}') ?? 60,
+              'h': doneSets(i),
+            }
+        ],
+        'ask': _watchAsk(),
+        'ctx': summary(),
+      }));
+    } catch (_) {}
+    _syncing = false;
+  }
+
+  /// Aplica las series que marcaste desde el reloj.
+  Future<void> applyWatch() async {
+    final events = await Native.takeWatchEvents();
+    for (final e in events) {
+      if (e['fecha'] != day['date']) continue;
+      final i = e['ej'] as int;
+      if (i < 0 || i >= exercises.length) continue;
+      for (var k = 0; k < ((e['n'] as int?) ?? 1); k++) {
+        await completeSet(i);
+      }
+    }
   }
 
   Future<void> saveSchedule(List<int> days, String gym) async {
@@ -356,6 +435,7 @@ class AppState extends ChangeNotifier {
     final today = Map<String, dynamic>.from(day)..remove('plan');
     b.writeln('Registro de hoy: ${jsonEncode(today)}');
     if (plan != null) b.writeln('Plan de hoy: ${jsonEncode(plan)}');
+    if (musicSummary.isNotEmpty) b.writeln(musicSummary);
     if (history.isNotEmpty) {
       final last = history.length > 7 ? history.sublist(history.length - 7) : history;
       b.writeln('Días anteriores: ${jsonEncode(last)}');

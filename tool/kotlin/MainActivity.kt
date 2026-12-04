@@ -32,6 +32,41 @@ class MainActivity : FlutterFragmentActivity() {
                         Avisos.probar(applicationContext)
                         result.success(null)
                     }
+                    "musicaActual" -> result.success(Musica.actualJson(applicationContext))
+                    "musicaLog" -> result.success(Musica.log(applicationContext))
+                    "musicaResumen" -> result.success(Musica.resumen(applicationContext))
+                    "accesoMusica" -> {
+                        val lista = android.provider.Settings.Secure.getString(
+                            contentResolver, "enabled_notification_listeners") ?: ""
+                        result.success(lista.contains(packageName))
+                    }
+                    "abrirAcceso" -> {
+                        try {
+                            startActivity(android.content.Intent(
+                                android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                        } catch (_: Exception) {}
+                        result.success(null)
+                    }
+                    "abrirAjustesApp" -> {
+                        try {
+                            startActivity(android.content.Intent(
+                                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                android.net.Uri.parse("package:$packageName")))
+                        } catch (_: Exception) {}
+                        result.success(null)
+                    }
+                    "abrir" -> {
+                        try {
+                            startActivity(android.content.Intent(
+                                android.content.Intent.ACTION_VIEW, android.net.Uri.parse(data)))
+                        } catch (_: Exception) {}
+                        result.success(null)
+                    }
+                    "reloj" -> {
+                        try { Reloj.sincronizar(applicationContext, data) } catch (_: Throwable) {}
+                        result.success(null)
+                    }
+                    "eventos" -> result.success(Reloj.tomarEventos(applicationContext))
                     "musica" -> {
                         musica(data)
                         result.success(null)

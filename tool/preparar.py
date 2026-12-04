@@ -54,6 +54,35 @@ if 'AvisoReceiver' not in s:
     s = replace(s, r'</application>', lambda m: receivers, 'receptores')
 manifest.write_text(s, encoding='utf-8')
 
+
+# Acceso a notificaciones para ver qué suena en YouTube Music.
+s = manifest.read_text(encoding='utf-8')
+if 'MusicaService' not in s:
+    servicio = '''    <service android:name=".MusicaService" android:exported="true"
+            android:label="Level Up"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService"/>
+            </intent-filter>
+        </service>
+    </application>'''
+    s = s.replace('</application>', servicio, 1)
+    manifest.write_text(s, encoding='utf-8')
+
+# Conexión con el reloj: servicio que recibe mensajes y voz del Coach.
+s = manifest.read_text(encoding='utf-8')
+if 'WearService' not in s:
+    s = s.replace('<application', '<queries>\n        <intent>\n            <action android:name="android.intent.action.TTS_SERVICE"/>\n        </intent>\n    </queries>\n    <application', 1)
+    servicio = '''    <service android:name=".WearService" android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED"/>
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/levelup"/>
+            </intent-filter>
+        </service>
+    </application>'''
+    s = s.replace('</application>', servicio, 1)
+    manifest.write_text(s, encoding='utf-8')
+
 activity = main / 'kotlin/com/levelup/level_up/MainActivity.kt'
 if not activity.exists():
     raise SystemExit('No se encontró MainActivity.kt')
@@ -64,6 +93,8 @@ for source in sources.glob('*.kt'):
 gradle = pathlib.Path('android/app/build.gradle.kts')
 g = gradle.read_text(encoding='utf-8')
 g = replace(g, r'minSdk\s*=\s*[\w.]+', lambda m: 'minSdk = 26', 'minSdk')
+if 'play-services-wearable' not in g:
+    g += '\ndependencies {\n    implementation("com.google.android.gms:play-services-wearable:18.2.0")\n}\n'
 gradle.write_text(g, encoding='utf-8')
 
 # El lint de los plugins falla por un bug de las herramientas; no afecta al APK.

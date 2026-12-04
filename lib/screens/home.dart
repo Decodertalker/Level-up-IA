@@ -9,6 +9,7 @@ import 'chat.dart';
 import 'checkin.dart';
 import 'health_card.dart';
 import 'mission.dart';
+import 'music.dart';
 import 'settings.dart';
 
 class Home extends StatefulWidget {
@@ -271,6 +272,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               onPressed: () => _open(CameraCoach(state: state)),
                               icon: const Icon(Icons.photo_camera),
                               label: const Text('Evaluar con la cámara')),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 14),
+                          child: OutlinedButton.icon(
+                              onPressed: () => _open(MusicScreen(state: state)),
+                              icon: const Icon(Icons.music_note),
+                              label: const Text('Música y recomendaciones')),
                         ),
                         _more(),
                         FilledButton(
